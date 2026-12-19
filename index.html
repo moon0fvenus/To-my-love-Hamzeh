@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>I Love You — 100 Languages Heart</title>
+  <style>
+    :root {
+      --bg: #0f0a12;
+      --panel: #1b1220;
+      --text: #f7eef5;
+      --accent: #ff4d79;
+      --accent-2: #ff9ebb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      grid-template-rows: auto 1fr;
+      background: radial-gradient(circle at top, #251326, var(--bg) 70%);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 20px;
+      background: rgba(27, 18, 32, 0.85);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(8px);
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    button, select {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 8px;
+      padding: 7px 12px;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    button:hover { border-color: var(--accent); }
+    main {
+      display: grid;
+      place-items: center;
+      padding: 20px;
+    }
+    .frame {
+      width: min(92vw, 820px);
+      aspect-ratio: 1 / 1;
+      border-radius: 20px;
+      overflow: hidden;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+      background: #140b16;
+    }
+    svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>I Love You in 100 Languages</h1>
+    <div class="controls">
+      <select id="palette" aria-label="Color palette">
+        <option value="crimson">Crimson &amp; Rose</option>
+        <option value="sunset">Sunset Coral</option>
+        <option value="mono">Minimalist White</option>
+      </select>
+      <button id="shuffleBtn" type="button">Shuffle Order</button>
+      <button id="downloadSvgBtn" type="button">Download SVG</button>
+      <button id="downloadPngBtn" type="button">Download PNG</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="frame">
+      <svg id="heartSvg" viewBox="0 0 1000 1000" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <clipPath id="heartClip">
+            <path id="heartPath" d="" />
+          </clipPath>
+          <radialGradient id="glow" cx="50%" cy="45%" r="55%">
+            <stop offset="0%" stop-color="#ff4d79" stop-opacity="0.22" />
+            <stop offset="100%" stop-color="#ff4d79" stop-opacity="0" />
+          </radialGradient>
+        </defs>
+        <rect width="1000" height="1000" fill="#140b16" />
+        <ellipse cx="500" cy="490" rx="430" ry="390" fill="url(#glow)" />
+        <g id="phrasesLayer" clip-path="url(#heartClip)"></g>
+        <path id="heartOutline" d="" fill="none" stroke-width="4" opacity="0.55" />
+      </svg>
+    </div>
+  </main>
+
+  <script>
+    const PHRASES = [
+      "I love you", "Te amo", "Je t'aime", "Ti amo", "Ich liebe dich",
+      "Eu te amo", "Ik hou van jou", "Jag älskar dig", "Jeg elsker dig", "Jeg elsker deg",
+      "Rakastan sinua", "Kocham cię", "Miluji tě", "Ľúbim ťa", "Szeretlek",
+      "Te iubesc", "Обичам те", "Volim te", "Ljubim te", "Ti ljubim",
+      "Te quiero", "T'estimo", "Maite zaitut", "Eu quérote", "Aš tave myliu",
+      "Es tevi mīlu", "Mina armastan sind", "Σ' αγαπώ", "Я тебя люблю", "Я кохаю тебе",
+      "Я кахаю цябе", "Волим те", "Të dua", "Seni seviyorum", "მიყვარხარ",
+      "Սիրում եմ քեզ", "أحبك", "بحبك", "אני אוהב אותך", "میں تم سے پیار کرتا ہوں",
+      "دوستت دارم", "मैं तुमसे प्यार करता हूँ", "আমি তোমায় ভালোবাসি", "நான் உன்னை காதலிக்கிறேன்", "నేను నిన్ను ప్రేమిస్తున్నాను",
+      "میں تم سے چاہتا ہوں", "હું તને પ્રેમ કરું છું", "ನಾನು ನಿನ್ನನ್ನು ಪ್ರೀತಿಸುತ್ತிறேன்", "ഞാൻ നിന്നെ സ്നേഹിക്കുന്നു", "म तिमीलाई माया गर्छु",
+      "මම ඔයාට ආදරෙයි", "ฉันรักคุณ", "ຂ້ອຍຮັກເຈົ້າ", "ខ្ញុំស្រឡាញ់អ្នក", "ကျွန်ုပ်သည် သင့်ကို ချစ်သည်",
+      "Anh yêu em", "Aku cinta kamu", "Saya sayang awak", "Mahal kita", "Aloha au iā ʻoe",
+      "Ke athraha", "Ndinokuda", "Ngiyakuthanda", "Ndiyathanda", "Nakupenda",
+      "Aina gị hụrụ", "Mo ni fẹ rẹ", "Ek het jou lief", "我爱你", "我愛你",
+      "사랑해", "愛してる", "Tá grá agam duit", "Rwy'n dy garu di", "Ma tha gaol agam ort",
+      "Ég elska þig", "Ina sonki", "Waad i jeceshahay", "Kea u rata", "Ndinokuda kwazvo",
+      "Mea aloha", "Ia ora na", "Aroha nui", "Ngo hiu lei", "Minä rakastan",
+      "Te ube", "Ti ube", "Mi lobi yu", "Nga mihi aroha", "Me te aroha",
+      "S'agapó", "Amo-te", "Tiamo", "Je t'adore", "Mi amas vin",
+      "Ti amo assai", "Te estimo molt", "Amo-te muito", "Ech hunn dech gär", "Ti voglio bene"
+    ];
+
+    const PALETTES = {
+      crimson: ["#ffd6e4", "#ff9ebb", "#ff6b96", "#ff4d79", "#e6396b"],
+      sunset:  ["#fff0d6", "#ffc699", "#ff997a", "#ff7066", "#f2526e"],
+      mono:    ["#ffffff", "#f2e9f0", "#dfd0dc", "#cbb6c8", "#b49bb1"]
+    };
+
+    // Parametric heart curve centered at (500, 515)
+    function buildHeartPath() {
+      const pts = [];
+      const steps = 240;
+      for (let i = 0; i <= steps; i++) {
+        const t = (i / steps) * Math.PI * 2;
+        const x = 16 * Math.pow(Math.sin(t), 3);
+        const y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+        const px = 500 + x * 26.5;
+        const py = 515 + y * 26.5;
+        pts.push(`${i === 0 ? "M" : "L"}${px.toFixed(1)},${py.toFixed(1)}`);
+      }
+      return pts.join(" ") + " Z";
+    }
+
+    function render(phrases = PHRASES) {
+      const d = buildHeartPath();
+      document.getElementById("heartPath").setAttribute("d", d);
+      const outline = document.getElementById("heartOutline");
+      outline.setAttribute("d", d);
+
+      const paletteKey = document.getElementById("palette").value;
+      const colors = PALETTES[paletteKey];
+      outline.setAttribute("stroke", colors[2]);
+
+      const layer = document.getElementById("phrasesLayer");
+      layer.innerHTML = "";
+
+      // Fill vertical scanlines across the heart bounding box
+      const rows = 46;
+      const yStart = 210;
+      const yEnd = 845;
+      const stepY = (yEnd - yStart) / rows;
+      let idx = 0;
+
+      for (let r = 0; r <= rows; r++) {
+        const y = yStart + r * stepY;
+        const rowText = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        rowText.setAttribute("x", "500");
+        rowText.setAttribute("y", y.toFixed(1));
+        rowText.setAttribute("text-anchor", "middle");
+        rowText.setAttribute("font-size", "16.5");
+        rowText.setAttribute("font-weight", r % 5 === 0 ? "700" : "500");
+        rowText.setAttribute("fill", colors[r % colors.length]);
+        rowText.setAttribute("letter-spacing", "1.2");
+
+        // Repeat phrases across the row so all 100 appear multiple times inside the clip
+        const chunk = [];
+        for (let c = 0; c < 14; c++) {
+          chunk.push(phrases[(idx + c) % phrases.length]);
+        }
+        idx = (idx + 7) % phrases.length;
+        rowText.textContent = chunk.join("  •  ");
+        layer.appendChild(rowText);
+      }
+    }
+
+    function shuffle(arr) {
+      const copy = arr.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function downloadSvg() {
+      const svg = document.getElementById("heartSvg");
+      const blob = new Blob([new XMLSerializer().serializeToString(svg)], { type: "image/svg+xml" });
+      const url = URL.createObjectURL(blob);
+      const a = Object.assign(document.createElement("a"), { href: url, download: "heart-100-languages.svg" });
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function downloadPng() {
+      const svg = document.getElementById("heartSvg");
+      const svgData = new XMLSerializer().serializeToString(svg);
+      const img = new Image();
+      const blob = new Blob([svgData], { type: "image/svg+xml;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      img.onload = () => {
+        const canvas = document.createElement("canvas");
+        canvas.width = 1600;
+        canvas.height = 1600;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(img, 0, 0, 1600, 1600);
+        URL.revokeObjectURL(url);
+        canvas.toBlob((pngBlob) => {
+          const pngUrl = URL.createObjectURL(pngBlob);
+          const a = Object.assign(document.createElement("a"), { href: pngUrl, download: "heart-100-languages.png" });
+          a.click();
+          URL.revokeObjectURL(pngUrl);
+        });
+      };
+      img.src = url;
+    }
+
+    let currentPhrases = PHRASES.slice();
+    document.getElementById("palette").addEventListener("change", () => render(currentPhrases));
+    document.getElementById("shuffleBtn").addEventListener("click", () => {
+      currentPhrases = shuffle(PHRASES);
+      render(currentPhrases);
+    });
+    document.getElementById("downloadSvgBtn").addEventListener("click", downloadSvg);
+    document.getElementById("downloadPngBtn").addEventListener("click", downloadPng);
+
+    render(currentPhrases);
+  </script>
+</body>
+</html>
