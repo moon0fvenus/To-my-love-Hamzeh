@@ -11,7 +11,7 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: radial-gradient(circle at 50% 42%, #240916, #090408 72%);
+      background: radial-gradient(circle at 50% 45%, #2a060e, #080204 74%);
       font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     }
     canvas {
@@ -27,23 +27,23 @@
       display: flex;
       gap: 10px;
       z-index: 10;
-      background: rgba(20, 8, 15, 0.72);
-      border: 1px solid rgba(255, 130, 170, 0.25);
+      background: rgba(24, 6, 10, 0.8);
+      border: 1px solid rgba(255, 65, 95, 0.35);
       padding: 8px 12px;
       border-radius: 999px;
       backdrop-filter: blur(8px);
     }
     button {
-      background: rgba(255, 77, 121, 0.18);
-      color: #ffe8f0;
-      border: 1px solid rgba(255, 140, 175, 0.4);
+      background: rgba(220, 30, 60, 0.25);
+      color: #ffe5ea;
+      border: 1px solid rgba(255, 85, 110, 0.48);
       border-radius: 999px;
       padding: 7px 14px;
       font-size: 0.85rem;
       cursor: pointer;
     }
     button:hover {
-      background: rgba(255, 77, 121, 0.36);
+      background: rgba(235, 38, 70, 0.45);
     }
   </style>
 </head>
@@ -80,9 +80,9 @@
     ];
 
     const THEMES = [
-      ["#ffd6e4", "#ff9ebb", "#ff6b96", "#ff4d79", "#ff2a6d"],
-      ["#fff0d6", "#ffc89e", "#ff9b7a", "#ff6e66", "#f04868"],
-      ["#ffffff", "#f6dce8", "#e8b4cb", "#d689ad", "#bf628e"]
+      ["#ff2e4c", "#ff4d6d", "#e61938", "#ff758f", "#c9182b"],
+      ["#ff1e27", "#ff4b3e", "#d90429", "#ff7b6b", "#9e0019"],
+      ["#ff3b5c", "#ff6b81", "#b51734", "#ff94a6", "#ff1f42"]
     ];
 
     const canvas = document.getElementById("scene");
@@ -94,12 +94,12 @@
     let startTime = performance.now();
     let particles = [];
 
-    function heartPoint(t, scale) {
+    function heartPoint(t, scaleX, scaleY, centerY) {
       const x = 16 * Math.pow(Math.sin(t), 3);
       const y = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
       return {
-        x: width / 2 + x * scale,
-        y: height / 2 + y * scale * 0.96 - height * 0.02
+        x: width / 2 + x * scaleX,
+        y: centerY + y * scaleY
       };
     }
 
@@ -114,43 +114,77 @@
     }
 
     function buildParticles() {
-      const scale = Math.min(width, height) / 42;
-      const count = 100;
+      const minDim = Math.min(width, height);
+      const scaleX = minDim / 36;
+      const scaleY = minDim / 38;
+      const centerY = height * 0.49;
+
+      const samples = 420;
+      const curve = [];
+      for (let i = 0; i < samples; i++) {
+        const t = (i / samples) * Math.PI * 2;
+        const pt = heartPoint(t, scaleX, scaleY, centerY);
+        curve.push({ t, x: pt.x, y: pt.y });
+      }
+
+      const outerCount = 72;
+      const innerCount = 28;
+      const total = outerCount + innerCount;
       particles = [];
 
-      for (let i = 0; i < count; i++) {
-        // Distribute points across layers inside the heart silhouette
-        const layer = i < 42 ? 0.98 : i < 76 ? 0.74 : 0.48;
-        const t = (i / count) * Math.PI * 2 + (i % 3) * 0.09;
-        const target = heartPoint(t, scale * layer);
+      for (let i = 0; i < outerCount; i++) {
+        const idx = Math.floor((i / outerCount) * samples);
+        const target = curve[idx];
 
-        // Scatter starting positions around the screen
-        const angle = Math.random() * Math.PI * 2;
-        const dist = Math.max(width, height) * (0.45 + Math.random() * 0.45);
-        const startX = width / 2 + Math.cos(angle) * dist;
-        const startY = height / 2 + Math.sin(angle) * dist;
-
-        // Tangent angle along the heart for natural alignment
-        const next = heartPoint(t + 0.04, scale * layer);
-        let rot = Math.atan2(next.y - target.y, next.x - target.x);
-        if (rot > Math.PI / 2) rot -= Math.PI;
-        if (rot < -Math.PI / 2) rot += Math.PI;
+        const angle = (i / outerCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.25;
+        const radius = Math.max(width, height) * (0.46 + Math.random() * 0.25);
 
         particles.push({
           text: PHRASES[i % PHRASES.length],
-          startX,
-          startY,
+          startX: width / 2 + Math.cos(angle) * radius,
+          startY: centerY + Math.sin(angle) * radius,
           targetX: target.x,
           targetY: target.y,
-          targetRot: rot * 0.45,
-          swirlRadius: 70 + Math.random() * Math.min(width, height) * 0.28,
+          targetRot: 0,
+          swirlRadius: 55 + (i % 7) * 26,
           swirlAngle: angle,
           swirlDir: i % 2 === 0 ? 1 : -1,
-          delay: (i % 20) * 0.025,
-          size: Math.max(11, Math.min(18, scale * 0.72)) * (0.85 + (i % 4) * 0.1),
-          colorIndex: i % 5
+          delay: (i % 18) * 0.03,
+          size: Math.max(10, Math.min(14.5, minDim * 0.019)),
+          colorIndex: i % 5,
+          isInner: false
         });
       }
+
+      for (let j = 0; j < innerCount; j++) {
+        const idx = Math.floor(((j + 0.5) / innerCount) * samples);
+        const base = curve[idx];
+        const dx = base.x - width / 2;
+        const dy = base.y - centerY;
+        const distFromCenter = Math.hypot(dx, dy);
+        const factor = distFromCenter > minDim * 0.26 ? 0.78 : 0.92;
+
+        const angle = (j / innerCount) * Math.PI * 2;
+        const radius = Math.max(width, height) * 0.52;
+
+        particles.push({
+          text: PHRASES[(outerCount + j) % PHRASES.length],
+          startX: width / 2 + Math.cos(angle) * radius,
+          startY: centerY + Math.sin(angle) * radius,
+          targetX: width / 2 + dx * factor,
+          targetY: centerY + dy * factor,
+          targetRot: 0,
+          swirlRadius: 40 + (j % 5) * 22,
+          swirlAngle: angle,
+          swirlDir: j % 2 === 0 ? -1 : 1,
+          delay: 0.35 + (j % 12) * 0.035,
+          size: Math.max(9.5, Math.min(12.5, minDim * 0.0155)),
+          colorIndex: (j + 2) % 5,
+          isInner: true
+        });
+      }
+
+      particles = particles.slice(0, total);
     }
 
     function easeInOutCubic(x) {
@@ -158,20 +192,26 @@
     }
 
     function drawCenterPhrase(elapsed) {
-      const settle = Math.min(1, Math.max(0, (elapsed - 2.4) / 1.2));
-      const pulse = elapsed > 3.2 ? 1 + Math.sin((elapsed - 3.2) * 2.6) * 0.045 : 1;
-      const baseSize = Math.max(30, Math.min(width, height) * 0.072);
-      const fontSize = baseSize * (0.55 + 0.45 * easeInOutCubic(settle)) * pulse;
+      const centerY = height * 0.49;
+      const settle = Math.min(1, Math.max(0, (elapsed - 2.3) / 1.1));
+      const pulse = elapsed > 3.2 ? 1 + Math.sin((elapsed - 3.2) * 2.4) * 0.035 : 1;
+      const fontSize = Math.max(30, Math.min(width, height) * 0.072) * (0.6 + 0.4 * easeInOutCubic(settle)) * pulse;
 
       ctx.save();
-      ctx.translate(width / 2, height / 2 + height * 0.01);
+      ctx.translate(width / 2, centerY);
       ctx.globalAlpha = easeInOutCubic(settle);
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
+
+      ctx.fillStyle = "rgba(14, 2, 5, 0.62)";
+      ctx.beginPath();
+      ctx.ellipse(0, 0, fontSize * 2.4, fontSize * 0.85, 0, 0, Math.PI * 2);
+      ctx.fill();
+
       ctx.font = `800 ${fontSize.toFixed(1)}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
-      ctx.shadowColor = "rgba(255, 65, 120, 0.9)";
-      ctx.shadowBlur = 28;
-      ctx.fillStyle = "#fff5f8";
+      ctx.shadowColor = "rgba(255, 25, 55, 0.95)";
+      ctx.shadowBlur = 26;
+      ctx.fillStyle = "#ff2a4b";
       ctx.fillText("I love you", 0, 0);
       ctx.restore();
     }
@@ -183,41 +223,35 @@
 
         ctx.clearRect(0, 0, width, height);
 
-        // Soft ambient glow behind the heart
         const grad = ctx.createRadialGradient(
-          width / 2, height / 2, 20,
-          width / 2, height / 2, Math.min(width, height) * 0.45
+          width / 2, height * 0.49, 20,
+          width / 2, height * 0.49, Math.min(width, height) * 0.48
         );
-        grad.addColorStop(0, "rgba(255, 64, 120, 0.22)");
-        grad.addColorStop(1, "rgba(255, 64, 120, 0)");
+        grad.addColorStop(0, "rgba(230, 20, 45, 0.22)");
+        grad.addColorStop(1, "rgba(230, 20, 45, 0)");
         ctx.fillStyle = grad;
         ctx.fillRect(0, 0, width, height);
 
         for (const p of particles) {
-          const tRaw = Math.max(0, (elapsed - p.delay) / 3.4);
+          const tRaw = Math.max(0, (elapsed - p.delay) / 3.2);
           const t = Math.min(1, tRaw);
 
-          // Phase 1: Swirl & orbit; Phase 2: Lock into heart shape
-          const swirlFactor = Math.sin(Math.min(1, tRaw * 1.15) * Math.PI);
-          const orbitAngle = p.swirlAngle + elapsed * 1.5 * p.swirlDir;
-          const swirlX = Math.cos(orbitAngle) * p.swirlRadius * swirlFactor * (1 - t * 0.75);
-          const swirlY = Math.sin(orbitAngle) * p.swirlRadius * swirlFactor * (1 - t * 0.75);
+          const swirlEnv = Math.sin(Math.min(1, tRaw * 1.15) * Math.PI) * (1 - t * 0.82);
+          const orbitAngle = p.swirlAngle + elapsed * 1.35 * p.swirlDir;
+          const swirlX = Math.cos(orbitAngle) * p.swirlRadius * swirlEnv;
+          const swirlY = Math.sin(orbitAngle) * p.swirlRadius * swirlEnv;
 
           const ease = easeInOutCubic(t);
           const x = p.startX + (p.targetX - p.startX) * ease + swirlX;
           const y = p.startY + (p.targetY - p.startY) * ease + swirlY;
 
-          // Subtle breathing once settled
-          const floatX = t >= 1 ? Math.cos(elapsed * 1.4 + p.swirlAngle) * 2.2 : 0;
-          const floatY = t >= 1 ? Math.sin(elapsed * 1.6 + p.swirlAngle) * 2.2 : 0;
-
-          const rot = (1 - ease) * orbitAngle * 0.35 + ease * p.targetRot;
+          const floatX = t >= 1 ? Math.cos(elapsed * 1.2 + p.swirlAngle) * 1.6 : 0;
+          const floatY = t >= 1 ? Math.sin(elapsed * 1.4 + p.swirlAngle) * 1.6 : 0;
 
           ctx.save();
           ctx.translate(x + floatX, y + floatY);
-          ctx.rotate(rot);
-          ctx.globalAlpha = Math.min(1, 0.2 + tRaw * 1.2);
-          ctx.font = `600 ${p.size.toFixed(1)}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
+          ctx.globalAlpha = (p.isInner ? 0.7 : 0.96) * Math.min(1, 0.25 + tRaw * 1.15);
+          ctx.font = `${p.isInner ? 500 : 600} ${p.size.toFixed(1)}px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`;
           ctx.textAlign = "center";
           ctx.textBaseline = "middle";
           ctx.fillStyle = colors[p.colorIndex];
